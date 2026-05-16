@@ -1,0 +1,170 @@
+Upgrade the Zythera Core AI web app into a fully dynamic, mobile-first, professional SaaS platform.
+
+---
+
+CORE CHANGE (VERY IMPORTANT):
+
+Remove all hardcoded financial values such as:
+- Total Revenue
+- Net Profit
+- Occupancy Rate
+- ADR
+- CPAR
+
+Instead:
+
+- Display placeholders like:
+  “No data available”
+  “Connect your hotel data to view insights”
+
+- OR allow user input to generate personalized metrics
+
+---
+
+PERSONALIZED DATA SYSTEM:
+
+Add input system:
+
+- Allow hotel owner to enter:
+  - Monthly revenue
+  - Number of rooms
+  - Occupancy %
+  - Average room rate
+  - Monthly costs
+
+- Store in frontend state (or backend if possible)
+
+- Use this data to dynamically update:
+  - Revenue
+  - Profit
+  - KPIs
+
+---
+
+AI INTEGRATION (SMARTER):
+
+When user asks AI:
+
+- Pass user financial data along with message to backend
+
+Example:
+{
+  message: "...",
+  hotelData: {
+    revenue: ...,
+    occupancy: ...,
+    costs: ...
+  }
+}
+
+AI should give:
+- Personalized insights
+- Not generic industry answers
+
+---
+
+NEW COLOR THEME:
+
+Switch design to:
+
+Primary:
+- Soft white (#FFFFFF)
+- Light pink (#F8E8EE)
+
+Accent:
+- Rose pink (#E91E63)
+- Gradient pink tones
+
+Style:
+- Clean, modern, premium SaaS
+- Light theme with subtle shadows
+- Maintain luxury feel
+
+---
+
+MOBILE-FIRST DESIGN (VERY IMPORTANT):
+
+- Add more spacing between cards
+- Larger touch-friendly buttons
+- Sticky bottom navigation (mobile):
+  - Dashboard
+  - AI Chat
+  - Profile
+
+- Chat UI should:
+  - Take full screen on mobile
+  - Input always visible
+  - Smooth scroll
+
+---
+
+DASHBOARD IMPROVEMENT:
+
+Instead of static cards:
+
+- Show:
+  “Your Hotel Insights”
+
+Cards should dynamically show:
+- Revenue (if data exists)
+- Occupancy
+- Cost efficiency
+
+If no data:
+- Show CTA:
+  “Enter your hotel data to begin analysis”
+
+---
+
+NEW SECTION: ABOUT HOTEL INDUSTRY
+
+Add a professional section:
+
+Title:
+“Understanding the Modern Hotel Industry”
+
+Content:
+- Revenue challenges
+- Pricing strategies
+- Cost management
+- Importance of AI in hospitality
+
+Make it:
+- Clean layout
+- Easy to read
+- Professional tone
+
+---
+
+CHATBOT UPGRADE:
+
+- Make chat more spacious
+- Add:
+  - Suggested prompts
+  - Typing animation
+  - Sectioned answers:
+    Insight / Recommendation / Actions
+
+---
+
+UX IMPROVEMENTS:
+
+- Add loading skeletons
+- Smooth transitions
+- Better spacing between sections
+- Improve readability
+
+---
+
+ERROR HANDLING:
+
+- If no data → guide user
+- If AI fails → clean message
+
+---
+
+FINAL GOAL:
+
+This should feel like a real intelligent SaaS product tailored to each hotel — not a demo with fake numbers.
+
+Personalized. Clean. Professional. Mobile-first.

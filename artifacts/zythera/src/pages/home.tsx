@@ -1,90 +1,356 @@
 import { motion } from "framer-motion";
 import { Link } from "wouter";
-import { ArrowRight, BarChart3, Building, ShieldCheck, Zap } from "lucide-react";
+import { useState } from "react";
+import {
+  ArrowRight,
+  BarChart3,
+  ShieldCheck,
+  Zap,
+  TrendingUp,
+  DollarSign,
+  Brain,
+  Building2,
+  CheckCircle2,
+} from "lucide-react";
+import { HotelDataModal } from "@/components/HotelDataModal";
+
+import { type Variants } from "framer-motion";
+
+const fadeUp: Variants = {
+  hidden: { opacity: 0, y: 24 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { delay: i * 0.1, duration: 0.55, ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] },
+  }),
+};
 
 export default function Home() {
+  const [showModal, setShowModal] = useState(false);
+
   return (
-    <div className="min-h-screen bg-background text-foreground dark selection:bg-primary/30">
-      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-8 py-6 backdrop-blur-md border-b border-white/5 bg-background/80">
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Nav */}
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 md:px-10 py-4 bg-white/80 backdrop-blur-md border-b border-border shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-sm bg-primary flex items-center justify-center">
-            <Building className="text-primary-foreground w-5 h-5" />
+          <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-sm">
+            <Building2 className="text-primary-foreground w-5 h-5" />
           </div>
-          <span className="text-xl font-bold tracking-wider uppercase text-foreground">ZYTHERA</span>
+          <span className="text-lg font-bold tracking-wide">ZYTHERA</span>
         </div>
-        <div className="flex items-center gap-6">
-          <Link href="/dashboard" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">Sign In</Link>
-          <Link href="/dashboard" className="text-sm font-medium bg-primary text-primary-foreground px-6 py-2.5 rounded-sm hover:bg-primary/90 transition-all shadow-[0_0_15px_rgba(212,175,55,0.3)]">
-            Command Center
+        <div className="flex items-center gap-3">
+          <Link
+            href="/dashboard"
+            className="hidden sm:block text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-4 py-2 rounded-lg hover:bg-secondary"
+          >
+            Sign In
+          </Link>
+          <Link
+            href="/chat"
+            className="text-sm font-semibold bg-primary text-primary-foreground px-5 py-2.5 rounded-xl hover:bg-primary/90 transition-all shadow-sm"
+            data-testid="nav-cta"
+          >
+            Start Free
           </Link>
         </div>
       </header>
 
       <main>
-        {/* Hero Section */}
-        <section className="relative pt-40 pb-32 px-8 flex flex-col items-center text-center overflow-hidden min-h-[90vh] justify-center">
-          <div className="absolute inset-0 z-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.15),transparent_50%)]"></div>
-          
+        {/* Hero */}
+        <section className="relative pt-36 pb-28 px-6 flex flex-col items-center text-center overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[600px] bg-gradient-to-b from-primary/8 via-primary/3 to-transparent rounded-full blur-3xl" />
+          </div>
+
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="z-10 max-w-4xl"
+            initial="hidden"
+            animate="visible"
+            className="relative z-10 max-w-4xl"
           >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/30 bg-primary/5 text-primary text-xs font-mono mb-8 uppercase tracking-widest">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-              Zythera Core AI v2.0 Live
-            </div>
-            
-            <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-8 leading-[1.1]">
-              AI Financial Intelligence <br/>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-yellow-200">
+            <motion.div
+              custom={0}
+              variants={fadeUp}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/25 bg-primary/8 text-primary text-xs font-semibold mb-8 uppercase tracking-widest"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              Zythera Core AI — Now Live
+            </motion.div>
+
+            <motion.h1
+              custom={1}
+              variants={fadeUp}
+              className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-[1.1]"
+            >
+              AI Financial Intelligence{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-pink-500 to-rose-400">
                 For Modern Hotels
               </span>
-            </h1>
-            
-            <p className="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto leading-relaxed">
-              The Bloomberg terminal for boutique hotels. Revenue optimization, cost reduction, and pricing strategy powered by institutional-grade AI.
-            </p>
-            
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="/chat" className="group flex items-center gap-2 text-base font-semibold bg-primary text-primary-foreground px-8 py-4 rounded-sm hover:bg-primary/90 transition-all shadow-[0_0_30px_rgba(212,175,55,0.4)] w-full sm:w-auto justify-center">
+            </motion.h1>
+
+            <motion.p
+              custom={2}
+              variants={fadeUp}
+              className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto leading-relaxed"
+            >
+              The intelligent financial command center for boutique hotels. Enter
+              your hotel data once — get personalized revenue insights, cost
+              reduction strategies, and pricing intelligence on demand.
+            </motion.p>
+
+            <motion.div
+              custom={3}
+              variants={fadeUp}
+              className="flex flex-col sm:flex-row items-center justify-center gap-3"
+            >
+              <Link
+                href="/chat"
+                className="group flex items-center gap-2 text-base font-semibold bg-primary text-primary-foreground px-8 py-4 rounded-2xl hover:bg-primary/90 transition-all shadow-md hover:shadow-lg w-full sm:w-auto justify-center"
+                data-testid="hero-cta-chat"
+              >
                 Start AI Analysis
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Link>
-              <Link href="/dashboard" className="text-base font-semibold border border-border bg-card hover:bg-secondary px-8 py-4 rounded-sm transition-all w-full sm:w-auto text-center">
-                View Demo Dashboard
-              </Link>
-            </div>
+              <button
+                onClick={() => setShowModal(true)}
+                className="text-base font-semibold border border-border bg-white hover:bg-secondary px-8 py-4 rounded-2xl transition-all w-full sm:w-auto shadow-sm hover:shadow"
+                data-testid="hero-cta-data"
+              >
+                Enter Hotel Data
+              </button>
+            </motion.div>
+
+            <motion.div
+              custom={4}
+              variants={fadeUp}
+              className="flex items-center justify-center gap-6 mt-10 text-sm text-muted-foreground"
+            >
+              {["No credit card required", "Setup in 2 minutes", "Personalized insights"].map((t) => (
+                <span key={t} className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />
+                  {t}
+                </span>
+              ))}
+            </motion.div>
           </motion.div>
         </section>
 
-        {/* Value Prop Section */}
-        <section className="py-24 px-8 border-t border-white/5 bg-card/30">
+        {/* Features */}
+        <section className="py-24 px-6 bg-white border-t border-border">
           <div className="max-w-6xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+              className="text-center mb-16"
+            >
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                Everything your hotel needs to{" "}
+                <span className="text-primary">maximize profit</span>
+              </h2>
+              <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+                Purpose-built AI for hospitality finance — not a generic chatbot repurposed for hotels.
+              </p>
+            </motion.div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {[
-                { icon: <BarChart3 className="w-8 h-8 text-primary mb-6" />, title: "Revenue Optimization", desc: "Dynamic pricing strategies based on local market conditions and historical occupancy data." },
-                { icon: <ShieldCheck className="w-8 h-8 text-primary mb-6" />, title: "Cost Reduction", desc: "Identify systemic inefficiencies in overhead, staffing, and procurement instantly." },
-                { icon: <Zap className="w-8 h-8 text-primary mb-6" />, title: "Real-time Intelligence", desc: "Stop waiting for end-of-month reports. Get actionable insights on demand." }
+                {
+                  icon: <BarChart3 className="w-6 h-6 text-primary" />,
+                  title: "Revenue Optimization",
+                  desc: "Dynamic pricing strategies based on your occupancy data, market conditions, and seasonal patterns.",
+                },
+                {
+                  icon: <ShieldCheck className="w-6 h-6 text-primary" />,
+                  title: "Cost Intelligence",
+                  desc: "Identify systemic inefficiencies in staffing, procurement, and operations with AI-guided analysis.",
+                },
+                {
+                  icon: <Zap className="w-6 h-6 text-primary" />,
+                  title: "Instant Insights",
+                  desc: "Stop waiting for end-of-month reports. Get actionable financial intelligence the moment you need it.",
+                },
               ].map((feature, i) => (
-                <motion.div 
+                <motion.div
                   key={i}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 + 0.2, duration: 0.5 }}
-                  className="p-8 border border-white/5 bg-card/50 rounded-lg backdrop-blur-sm hover:border-primary/20 transition-colors"
+                  transition={{ delay: i * 0.1 + 0.1, duration: 0.5 }}
+                  className="p-7 bg-background border border-border rounded-2xl hover:border-primary/30 hover:shadow-md transition-all group"
                 >
-                  {feature.icon}
-                  <h3 className="text-xl font-semibold mb-3">{feature.title}</h3>
-                  <p className="text-muted-foreground leading-relaxed">{feature.desc}</p>
+                  <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center mb-5 group-hover:bg-primary/15 transition-colors">
+                    {feature.icon}
+                  </div>
+                  <h3 className="text-lg font-semibold mb-2">{feature.title}</h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed">{feature.desc}</p>
                 </motion.div>
               ))}
             </div>
           </div>
         </section>
+
+        {/* How it works */}
+        <section className="py-24 px-6 bg-gradient-to-b from-accent/30 to-background border-t border-border">
+          <div className="max-w-4xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="text-center mb-16"
+            >
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">How it works</h2>
+              <p className="text-muted-foreground text-lg">
+                From data entry to personalized AI insights in under a minute.
+              </p>
+            </motion.div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {[
+                {
+                  step: "01",
+                  icon: <Building2 className="w-6 h-6 text-primary" />,
+                  title: "Enter your hotel data",
+                  desc: "Input your monthly revenue, room count, occupancy rate, ADR, and operating costs.",
+                },
+                {
+                  step: "02",
+                  icon: <Brain className="w-6 h-6 text-primary" />,
+                  title: "Ask AI questions",
+                  desc: "Chat naturally about your finances — pricing strategy, cost reduction, profitability gaps.",
+                },
+                {
+                  step: "03",
+                  icon: <TrendingUp className="w-6 h-6 text-primary" />,
+                  title: "Get personalized insights",
+                  desc: "Receive specific, data-driven recommendations based on your actual hotel numbers.",
+                },
+              ].map((step, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.15, duration: 0.5 }}
+                  className="flex flex-col items-center text-center"
+                >
+                  <div className="relative mb-6">
+                    <div className="w-14 h-14 rounded-2xl bg-white border border-border shadow-sm flex items-center justify-center">
+                      {step.icon}
+                    </div>
+                    <span className="absolute -top-2 -right-2 text-xs font-bold font-mono text-primary bg-primary/10 border border-primary/20 rounded-full w-6 h-6 flex items-center justify-center">
+                      {step.step}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-semibold mb-2">{step.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* About Hotel Industry */}
+        <section className="py-24 px-6 bg-white border-t border-border">
+          <div className="max-w-6xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="text-center mb-16"
+            >
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                Understanding the Modern Hotel Industry
+              </h2>
+              <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+                The hospitality landscape is more complex — and more competitive — than ever. Here's what every hotel owner needs to know.
+              </p>
+            </motion.div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {[
+                {
+                  icon: <DollarSign className="w-5 h-5 text-primary" />,
+                  title: "Revenue Challenges",
+                  body: "Boutique hotels face increasing pressure from OTA commission structures (typically 15–25%), seasonal demand volatility, and rising guest acquisition costs. RevPAR (Revenue Per Available Room) must be actively managed — not just monitored. Hotels that rely solely on OTA bookings often see 20–30% of gross revenue consumed by platform fees.",
+                },
+                {
+                  icon: <TrendingUp className="w-5 h-5 text-primary" />,
+                  title: "Pricing Strategies",
+                  body: "Static rack rates leave significant revenue on the table. Dynamic pricing — adjusting rates based on occupancy, local events, competitor pricing, and lead time — can increase RevPAR by 12–18% without additional marketing spend. Rate parity management across channels is equally critical to maintain margin.",
+                },
+                {
+                  icon: <ShieldCheck className="w-5 h-5 text-primary" />,
+                  title: "Cost Management",
+                  body: "Labor typically represents 35–40% of hotel revenue. Optimizing staffing models around demand patterns, cross-training teams, and renegotiating supplier contracts are the highest-leverage cost reduction levers. F&B and utilities present additional opportunities — many hotels overspend by 8–12% in these categories due to lack of real-time data.",
+                },
+                {
+                  icon: <Brain className="w-5 h-5 text-primary" />,
+                  title: "The Role of AI in Hospitality",
+                  body: "AI-powered financial analysis eliminates the gap between when data is generated and when it's actionable. Instead of waiting for month-end reports, hotel owners can query their financial position at any moment and receive specific, contextual recommendations. AI doesn't replace financial judgment — it amplifies it with pattern recognition across thousands of data points.",
+                },
+              ].map((item, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1, duration: 0.5 }}
+                  className="p-7 bg-background rounded-2xl border border-border hover:border-primary/25 hover:shadow-sm transition-all"
+                >
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      {item.icon}
+                    </div>
+                    <h3 className="text-lg font-semibold text-primary">{item.title}</h3>
+                  </div>
+                  <p className="text-muted-foreground text-sm leading-7">{item.body}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA Banner */}
+        <section className="py-24 px-6 bg-gradient-to-r from-primary via-rose-500 to-pink-500">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="max-w-3xl mx-auto text-center"
+          >
+            <h2 className="text-3xl md:text-4xl font-bold text-white mb-5">
+              Start Your Financial Analysis Today
+            </h2>
+            <p className="text-white/80 text-lg mb-10 leading-relaxed">
+              Enter your hotel data once. Ask unlimited questions. Get the clarity your business needs to grow profitably.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link
+                href="/chat"
+                className="group flex items-center gap-2 justify-center text-base font-bold bg-white text-primary px-8 py-4 rounded-2xl hover:bg-white/90 transition-all shadow-lg"
+                data-testid="footer-cta-chat"
+              >
+                Start AI Analysis
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </Link>
+              <Link
+                href="/dashboard"
+                className="flex items-center gap-2 justify-center text-base font-semibold border border-white/30 text-white px-8 py-4 rounded-2xl hover:bg-white/10 transition-all"
+                data-testid="footer-cta-dashboard"
+              >
+                View Dashboard
+              </Link>
+            </div>
+          </motion.div>
+        </section>
+
+        <footer className="py-8 px-6 bg-white border-t border-border text-center text-sm text-muted-foreground">
+          2026 Zythera Core AI. Built for hotel owners who take their finances seriously.
+        </footer>
       </main>
+
+      <HotelDataModal open={showModal} onClose={() => setShowModal(false)} />
     </div>
   );
 }

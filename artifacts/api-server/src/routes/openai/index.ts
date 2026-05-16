@@ -11,8 +11,36 @@ import {
 } from "@workspace/api-zod";
 import { openai } from "@workspace/integrations-openai-ai-server";
 
-const SYSTEM_PROMPT =
-  "You are Zythera, a professional hotel financial consultant and AI advisor. Give actionable, structured advice on revenue optimization, cost reduction, dynamic pricing, and profitability for hotel owners. Be concise, data-driven, and professional. Format your responses clearly with key insights and specific action items when relevant.";
+const BASE_SYSTEM_PROMPT =
+  "You are Zythera, a professional hotel financial consultant and AI advisor. Give actionable, structured advice on revenue optimization, cost reduction, dynamic pricing, and profitability for hotel owners. Be concise, data-driven, and professional. Format your responses clearly with key insights and specific action items when relevant. When hotel data is provided, use it to give personalized, specific recommendations rather than generic industry advice.";
+
+function buildSystemPrompt(hotelData?: {
+  monthlyRevenue?: number;
+  numberOfRooms?: number;
+  occupancyPercent?: number;
+  averageRoomRate?: number;
+  monthlyCosts?: number;
+}): string {
+  if (!hotelData || Object.keys(hotelData).length === 0) {
+    return BASE_SYSTEM_PROMPT;
+  }
+
+  const lines: string[] = [];
+  if (hotelData.monthlyRevenue != null) lines.push(`- Monthly Revenue: $${hotelData.monthlyRevenue.toLocaleString()}`);
+  if (hotelData.numberOfRooms != null) lines.push(`- Number of Rooms: ${hotelData.numberOfRooms}`);
+  if (hotelData.occupancyPercent != null) lines.push(`- Occupancy Rate: ${hotelData.occupancyPercent}%`);
+  if (hotelData.averageRoomRate != null) lines.push(`- Average Room Rate (ADR): $${hotelData.averageRoomRate}`);
+  if (hotelData.monthlyCosts != null) {
+    lines.push(`- Monthly Operating Costs: $${hotelData.monthlyCosts.toLocaleString()}`);
+    if (hotelData.monthlyRevenue != null) {
+      const profit = hotelData.monthlyRevenue - hotelData.monthlyCosts;
+      const margin = ((profit / hotelData.monthlyRevenue) * 100).toFixed(1);
+      lines.push(`- Net Profit: $${profit.toLocaleString()} (${margin}% margin)`);
+    }
+  }
+
+  return `${BASE_SYSTEM_PROMPT}\n\nThe hotel owner has provided the following data about their property:\n${lines.join('\n')}\n\nUse this specific data to give personalized, actionable recommendations. Reference their actual numbers in your analysis.`;
+}
 
 const router: IRouter = Router();
 
@@ -173,8 +201,10 @@ router.post(
       .where(eq(messages.conversationId, conv.id))
       .orderBy(asc(messages.createdAt));
 
+    const systemPrompt = buildSystemPrompt(body.data.hotelData ?? undefined);
+
     const chatMessages = [
-      { role: "system" as const, content: SYSTEM_PROMPT },
+      { role: "system" as const, content: systemPrompt },
       ...history
         .filter((m) => m.id !== userMsg.id)
         .map((m) => ({

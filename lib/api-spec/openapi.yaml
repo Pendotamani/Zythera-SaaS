@@ -205,11 +205,27 @@ components:
           type: string
       required:
         - title
+    HotelData:
+      type: object
+      properties:
+        monthlyRevenue:
+          type: number
+        numberOfRooms:
+          type: integer
+        occupancyPercent:
+          type: number
+        averageRoomRate:
+          type: number
+        monthlyCosts:
+          type: number
+      required: []
     OpenaiMessageInput:
       type: object
       properties:
         content:
           type: string
+        hotelData:
+          $ref: "#/components/schemas/HotelData"
       required:
         - content
     OpenaiConversationWithMessages:

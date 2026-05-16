@@ -9,6 +9,7 @@
 export * from './costItem';
 export * from './dashboardStats';
 export * from './healthStatus';
+export * from './hotelData';
 export * from './monthlyRevenue';
 export * from './openaiConversation';
 export * from './openaiConversationInput';

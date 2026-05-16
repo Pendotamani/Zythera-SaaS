@@ -90,7 +90,14 @@ export const SendOpenaiMessageParams = zod.object({
 })
 
 export const SendOpenaiMessageBody = zod.object({
-  "content": zod.string()
+  "content": zod.string(),
+  "hotelData": zod.object({
+  "monthlyRevenue": zod.number().optional(),
+  "numberOfRooms": zod.number().optional(),
+  "occupancyPercent": zod.number().optional(),
+  "averageRoomRate": zod.number().optional(),
+  "monthlyCosts": zod.number().optional()
+}).optional()
 })
 
 

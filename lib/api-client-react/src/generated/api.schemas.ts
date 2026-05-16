@@ -27,8 +27,17 @@ export interface OpenaiConversationInput {
   title: string;
 }
 
+export interface HotelData {
+  monthlyRevenue?: number;
+  numberOfRooms?: number;
+  occupancyPercent?: number;
+  averageRoomRate?: number;
+  monthlyCosts?: number;
+}
+
 export interface OpenaiMessageInput {
   content: string;
+  hotelData?: HotelData;
 }
 
 export interface OpenaiConversationWithMessages {
