@@ -1,0 +1,128 @@
+Build a full-stack SaaS web application called:
+
+Zythera Core AI
+
+This is an AI-powered financial assistant platform for hotel owners.
+
+---
+
+TECH STACK:
+
+Frontend:
+- Next.js (React)
+- Tailwind CSS
+- Framer Motion (animations)
+
+Backend:
+- Node.js (API routes inside Next.js)
+
+AI:
+- OpenAI ChatGPT API
+
+---
+
+CORE FEATURES:
+
+1. Premium Landing Page
+- Dark luxury theme (black + gold)
+- Hero:
+  “AI Financial Intelligence for Modern Hotels”
+- CTA: “Start AI Analysis”
+- Smooth animations
+- Fully responsive
+
+---
+
+2. AI CHAT SYSTEM (MAIN FEATURE)
+
+Build a real working chatbot:
+
+UI:
+- Chat container (centered)
+- User messages (right, gold bubble)
+- AI messages (left, dark bubble)
+- Input box + send button
+- Loading state: “Zythera AI is analyzing…”
+
+---
+
+3. BACKEND API (/api/chat)
+
+Create secure API route:
+
+- Accept POST request:
+  { message: string }
+
+- Call OpenAI API
+
+- Use system prompt:
+  “You are a professional hotel financial consultant. Give actionable advice on revenue, cost reduction, pricing, and profitability. Keep answers concise and structured.”
+
+- Return structured JSON:
+{
+  "reply": "...",
+  "insight": "...",
+  "actions": ["...", "..."]
+}
+
+---
+
+4. CHAT LOGIC:
+
+- Send user message → backend → OpenAI → return response
+- Display response in chat UI
+- Maintain conversation history (state)
+
+---
+
+5. ERROR HANDLING:
+
+- If API fails:
+  Show: “AI temporarily unavailable”
+- No crashes or broken UI
+
+---
+
+6. SECURITY:
+
+- Store OpenAI API key in environment variables
+- NEVER expose API key in frontend
+
+---
+
+7. PROFESSIONAL UI DETAILS:
+
+- Smooth transitions
+- Glassmorphism chat box
+- Hover effects on buttons
+- Clean spacing and typography
+- Mobile optimized
+
+---
+
+8. FUTURE-READY STRUCTURE:
+
+Prepare for automation (n8n later):
+
+- Clean API response format
+- Modular code structure
+- Separate AI logic from UI
+
+---
+
+9. OPTIONAL (IF POSSIBLE):
+
+- Add mock dashboard section:
+  - Revenue chart
+  - Cost insights
+  - AI recommendations panel
+
+---
+
+GOAL:
+
+This must feel like a real startup product — not a demo.
+
+High-end UI + working AI + clean backend.
+
+No errors. No broken components. Production-ready structure.
