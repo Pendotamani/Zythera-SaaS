@@ -7,6 +7,7 @@ import {
 import { Send, Bot, Sparkles, SlidersHorizontal, Plus } from "lucide-react";
 import { useHotelData } from "@/contexts/HotelDataContext";
 import { HotelDataModal } from "@/components/HotelDataModal";
+import { API_ORIGIN } from "@/lib/apiBase";
 
 interface LocalMessage {
   id: number;
@@ -155,9 +156,8 @@ export default function Chat() {
       setStreamingContent("");
 
       try {
-        const baseUrl = import.meta.env.BASE_URL;
         const resp = await fetch(
-          `${baseUrl}api/openai/conversations/${activeConversationId}/messages`,
+          `${API_ORIGIN}/api/openai/conversations/${activeConversationId}/messages`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
