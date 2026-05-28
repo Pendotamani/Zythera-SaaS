@@ -1,43 +1,87 @@
+import { lazy, Suspense } from "react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
-import Home from "./pages/home";
-import Chat from "./pages/chat";
-import Dashboard from "./pages/dashboard";
-import { AppLayout } from "./components/layout";
 import { HotelDataProvider } from "./contexts/HotelDataContext";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { AppLayout } from "./components/layout";
 
-const queryClient = new QueryClient();
+const Home = lazy(() => import("./pages/home"));
+const Chat = lazy(() => import("./pages/chat"));
+const Dashboard = lazy(() => import("./pages/dashboard"));
+const NotFound = lazy(() => import("./pages/not-found"));
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 2,
+      staleTime: 1000 * 30,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="flex flex-col items-center gap-3">
+        <img
+          src="/zythera-logo.png"
+          alt="Zythera"
+          className="w-12 h-12 rounded-xl animate-pulse"
+        />
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      </div>
+    </div>
+  );
+}
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Home} />
+      <Route path="/">
+        <Suspense fallback={<PageLoader />}>
+          <Home />
+        </Suspense>
+      </Route>
       <Route path="/chat">
-        <AppLayout><Chat /></AppLayout>
+        <AppLayout>
+          <Suspense fallback={<PageLoader />}>
+            <Chat />
+          </Suspense>
+        </AppLayout>
       </Route>
       <Route path="/dashboard">
-        <AppLayout><Dashboard /></AppLayout>
+        <AppLayout>
+          <Suspense fallback={<PageLoader />}>
+            <Dashboard />
+          </Suspense>
+        </AppLayout>
       </Route>
-      <Route component={NotFound} />
+      <Route>
+        <Suspense fallback={<PageLoader />}>
+          <NotFound />
+        </Suspense>
+      </Route>
     </Switch>
   );
 }
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <HotelDataProvider>
-        <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </HotelDataProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <HotelDataProvider>
+          <TooltipProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <Router />
+            </WouterRouter>
+            <Toaster />
+          </TooltipProvider>
+        </HotelDataProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

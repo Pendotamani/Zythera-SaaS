@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Building2, MessageSquare, LayoutDashboard, User, SlidersHorizontal } from "lucide-react";
+import { MessageSquare, LayoutDashboard, User, SlidersHorizontal } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { HotelDataModal } from "./HotelDataModal";
 import { useHotelData } from "@/contexts/HotelDataContext";
@@ -19,10 +19,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 border-r border-border bg-sidebar flex-col shrink-0">
         <div className="p-5 flex items-center gap-3 border-b border-border">
-          <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-sm">
-            <Building2 className="text-primary-foreground w-5 h-5" />
-          </div>
-          <span className="text-lg font-bold tracking-wide text-foreground">ZYTHERA</span>
+          <img
+            src="/zythera-logo.png"
+            alt="Zythera Core AI"
+            className="w-9 h-9 rounded-xl object-cover shadow-sm"
+          />
+          <span className="text-base font-bold tracking-wide text-foreground">ZYTHERA</span>
         </div>
 
         <nav className="flex-1 px-3 pt-4 space-y-1">
@@ -64,19 +66,21 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      {/* Main content area */}
+      {/* Main content */}
       <main className="flex-1 flex flex-col overflow-hidden h-[100dvh] md:h-screen">
         {/* Mobile top bar */}
-        <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-background/95 backdrop-blur-md">
+        <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-background/95 backdrop-blur-md safe-area-top">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-sm">
-              <Building2 className="text-primary-foreground w-4 h-4" />
-            </div>
+            <img
+              src="/zythera-logo.png"
+              alt="Zythera"
+              className="w-8 h-8 rounded-lg object-cover shadow-sm"
+            />
             <span className="font-bold text-sm tracking-wide">ZYTHERA</span>
           </div>
           <button
             onClick={() => setShowModal(true)}
-            className={`text-xs px-3 py-1.5 rounded-full font-semibold transition-colors ${
+            className={`text-xs px-3 py-1.5 rounded-full font-semibold transition-colors min-h-[32px] ${
               hasData
                 ? "bg-green-100 text-green-700 border border-green-200"
                 : "bg-primary/10 text-primary border border-primary/20"
@@ -87,18 +91,18 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        {/* Page content — leave room for mobile bottom nav */}
+        {/* Page content */}
         <div className="flex-1 overflow-hidden pb-16 md:pb-0">
           {children}
         </div>
 
-        {/* Mobile bottom navigation */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-border z-50 flex safe-area-inset-bottom">
+        {/* Mobile bottom nav */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-border z-50 flex safe-area-bottom">
           {navItems.map(({ href, icon: Icon, label }) => (
             <Link
               key={href}
               href={href}
-              className={`flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors ${
+              className={`flex-1 flex flex-col items-center justify-center py-3 gap-1 min-h-[56px] transition-colors ${
                 location === href ? "text-primary" : "text-muted-foreground"
               }`}
               data-testid={`mobile-nav-${label.toLowerCase().replace(" ", "-")}`}
@@ -109,7 +113,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           ))}
           <button
             onClick={() => setShowModal(true)}
-            className={`flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors ${
+            className={`flex-1 flex flex-col items-center justify-center py-3 gap-1 min-h-[56px] transition-colors ${
               hasData ? "text-green-600" : "text-muted-foreground"
             }`}
             data-testid="mobile-nav-profile"
