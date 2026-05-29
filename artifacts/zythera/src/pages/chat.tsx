@@ -1,28 +1,27 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import {
-  useListOpenaiConversations,
-  useCreateOpenaiConversation,
-  useGetOpenaiConversation,
-} from "@workspace/api-client-react";
-import { Send, Bot, Sparkles, SlidersHorizontal, Plus, WifiOff } from "lucide-react";
+import { Send, Bot, Sparkles, SlidersHorizontal, Plus, Zap } from "lucide-react";
 import { useHotelData } from "@/contexts/HotelDataContext";
 import { HotelDataModal } from "@/components/HotelDataModal";
-import { API_ORIGIN } from "@/lib/apiBase";
+import { generateHotelResponse, resetConversation } from "@/lib/hotelAI";
+
+// ── Types ─────────────────────────────────────────────────────────────────
 
 interface LocalMessage {
   id: number;
-  role: string;
+  role: "user" | "assistant";
   content: string;
 }
 
+const STORAGE_KEY = "zythera-chat-history-v2";
+
 const SUGGESTED_PROMPTS = [
   "How can I increase my hotel's revenue this quarter?",
-  "What are the most effective ways to reduce operating costs?",
-  "How do I improve my direct booking rate vs OTA?",
-  "What pricing strategy should I use for peak and off-peak seasons?",
+  "What are the best ways to improve occupancy on weekdays?",
+  "How do I reduce my OTA dependency and get more direct bookings?",
+  "What dynamic pricing strategy should I use for peak season?",
 ];
 
-// ─── Typing dots animation ────────────────────────────────────────────────
+// ── Typing dots ───────────────────────────────────────────────────────────
 
 function TypingDots() {
   return (
@@ -38,7 +37,7 @@ function TypingDots() {
   );
 }
 
-// ─── Message bubble ───────────────────────────────────────────────────────
+// ── Message bubble ────────────────────────────────────────────────────────
 
 function MessageBubble({ msg }: { msg: LocalMessage }) {
   const isUser = msg.role === "user";
@@ -46,13 +45,18 @@ function MessageBubble({ msg }: { msg: LocalMessage }) {
   const rendered = useMemo(() => {
     const lines = msg.content.split("\n");
     return lines.map((line, i) => {
-      // Bold headers: **text**
       if (/^\*\*.+\*\*$/.test(line.trim()))
-        return <p key={i} className="font-semibold text-foreground mt-3 mb-0.5 first:mt-0 text-sm">{line.trim().slice(2, -2)}</p>;
-      // Markdown headings: ### text
+        return (
+          <p key={i} className="font-semibold text-foreground mt-3 mb-0.5 first:mt-0 text-sm">
+            {line.trim().slice(2, -2)}
+          </p>
+        );
       if (/^#{1,3}\s/.test(line))
-        return <p key={i} className="font-semibold text-foreground mt-3 mb-0.5 first:mt-0 text-sm">{line.replace(/^#{1,3}\s/, "")}</p>;
-      // Bullet / list items
+        return (
+          <p key={i} className="font-semibold text-foreground mt-3 mb-0.5 first:mt-0 text-sm">
+            {line.replace(/^#{1,3}\s/, "")}
+          </p>
+        );
       if (/^[-•*]\s/.test(line))
         return (
           <div key={i} className="flex gap-2 text-sm leading-relaxed">
@@ -60,21 +64,24 @@ function MessageBubble({ msg }: { msg: LocalMessage }) {
             <span>{line.slice(2).trim()}</span>
           </div>
         );
-      // Numbered list
       if (/^\d+\.\s/.test(line))
         return (
           <div key={i} className="flex gap-2 text-sm leading-relaxed">
-            <span className="text-primary font-mono shrink-0 text-xs mt-[3px]">{line.match(/^\d+/)?.[0]}.</span>
+            <span className="text-primary font-mono shrink-0 text-xs mt-[3px]">
+              {line.match(/^\d+/)?.[0]}.
+            </span>
             <span>{line.replace(/^\d+\.\s/, "")}</span>
           </div>
         );
-      // Horizontal rule
       if (/^---+$/.test(line.trim()))
         return <hr key={i} className="border-border my-2" />;
-      // Empty line
       if (line.trim() === "")
         return <div key={i} className="h-1.5" />;
-      return <p key={i} className="text-sm leading-relaxed">{line}</p>;
+      return (
+        <p key={i} className="text-sm leading-relaxed">
+          {line}
+        </p>
+      );
     });
   }, [msg.content]);
 
@@ -103,194 +110,71 @@ function MessageBubble({ msg }: { msg: LocalMessage }) {
   );
 }
 
-// ─── Main chat component ──────────────────────────────────────────────────
+// ── Chat page ─────────────────────────────────────────────────────────────
 
 export default function Chat() {
   const { hotelData, hasData } = useHotelData();
   const [showDataModal, setShowDataModal] = useState(false);
 
-  // ── Conversation state ──────────────────────────────────────────────────
-  const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
-  const [messages, setMessages] = useState<LocalMessage[]>([]);
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [streamingText, setStreamingText] = useState("");
-  const [isWaiting, setIsWaiting] = useState(false);
-  const [input, setInput] = useState("");
+  // ── Conversation state (persisted to localStorage) ──────────────────────
+  const [messages, setMessages] = useState<LocalMessage[]>(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      return stored ? (JSON.parse(stored) as LocalMessage[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
-  // "standalone" = backend unavailable, use /api/chat serverless function
-  const [standaloneMode, setStandaloneMode] = useState<boolean | null>(null);
+  const [isThinking, setIsThinking] = useState(false);
+  const [input, setInput] = useState("");
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const createConversation = useCreateOpenaiConversation();
 
-  // ── Backend detection ───────────────────────────────────────────────────
-  const {
-    data: conversations,
-    isLoading: isLoadingConversations,
-    isError: conversationsError,
-  } = useListOpenaiConversations();
-
+  // Persist to localStorage on change (keep last 60 messages)
   useEffect(() => {
-    if (conversationsError) {
-      // Backend unavailable — switch to standalone mode
-      setStandaloneMode(true);
-      return;
-    }
-    if (!isLoadingConversations && conversations !== undefined) {
-      setStandaloneMode(false);
-      if (conversations.length > 0) {
-        if (!activeConversationId) setActiveConversationId(conversations[0].id);
-      } else {
-        createConversation.mutate(
-          { data: { title: "New Analysis" } },
-          { onSuccess: (d) => setActiveConversationId(d.id) }
-        );
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversations, isLoadingConversations, conversationsError]);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-60)));
+    } catch { /* storage full or unavailable */ }
+  }, [messages]);
 
-  // ── Load existing conversation history ──────────────────────────────────
-  const { data: convData } = useGetOpenaiConversation(
-    activeConversationId as number,
-    {
-      query: {
-        enabled: !standaloneMode && !!activeConversationId,
-        queryKey: ["getOpenaiConversation", activeConversationId],
-      },
-    }
-  );
-
-  useEffect(() => {
-    if (convData?.messages) setMessages(convData.messages);
-  }, [convData]);
-
-  // ── Auto-scroll ─────────────────────────────────────────────────────────
+  // Auto-scroll on new messages
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, streamingText]);
+  }, [messages, isThinking]);
 
-  // ── Send message (SSE mode — full backend) ──────────────────────────────
-  const sendSSE = useCallback(
-    async (text: string) => {
-      if (!activeConversationId) return;
-      setInput("");
-      setMessages((prev) => [...prev, { id: Date.now(), role: "user", content: text }]);
-      setIsWaiting(true);
-      setStreamingText("");
-
-      try {
-        const resp = await fetch(
-          `${API_ORIGIN}/api/openai/conversations/${activeConversationId}/messages`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              content: text,
-              hotelData: hasData ? hotelData : undefined,
-            }),
-          }
-        );
-
-        if (!resp.ok || !resp.body) throw new Error("Network error");
-
-        setIsWaiting(false);
-        setIsStreaming(true);
-
-        const reader = resp.body.getReader();
-        const decoder = new TextDecoder();
-        let accumulated = "";
-        let buffer = "";
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() ?? "";
-          for (const line of lines) {
-            if (!line.startsWith("data: ")) continue;
-            try {
-              const d = JSON.parse(line.slice(6));
-              if (d.done) break;
-              if (d.error) throw new Error(d.error);
-              if (d.content) { accumulated += d.content; setStreamingText(accumulated); }
-            } catch { /* ignore parse errors */ }
-          }
-        }
-
-        setMessages((prev) => [
-          ...prev,
-          { id: Date.now(), role: "assistant", content: accumulated || "AI temporarily unavailable." },
-        ]);
-        setStreamingText("");
-        setIsStreaming(false);
-        inputRef.current?.focus();
-      } catch {
-        setIsWaiting(false);
-        setIsStreaming(false);
-        setMessages((prev) => [
-          ...prev,
-          { id: Date.now(), role: "assistant", content: "AI temporarily unavailable. Please try again in a moment." },
-        ]);
-      }
-    },
-    [activeConversationId, hotelData, hasData]
-  );
-
-  // ── Send message (standalone mode — /api/chat serverless function) ───────
-  const sendStandalone = useCallback(
-    async (text: string) => {
-      setInput("");
-      const userMsg = { id: Date.now(), role: "user", content: text };
-      setMessages((prev) => {
-        const updated = [...prev, userMsg];
-        // Async send with updated history
-        void (async () => {
-          setIsWaiting(true);
-          try {
-            const resp = await fetch(`${API_ORIGIN}/api/chat`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                message: text,
-                hotelData: hasData ? hotelData : undefined,
-                history: updated.slice(-14).map((m) => ({ role: m.role, content: m.content })),
-              }),
-            });
-            const data = await resp.json();
-            setMessages((m) => [
-              ...m,
-              { id: Date.now(), role: "assistant", content: data.reply ?? "AI temporarily unavailable." },
-            ]);
-          } catch {
-            setMessages((m) => [
-              ...m,
-              { id: Date.now(), role: "assistant", content: "AI temporarily unavailable. Please try again in a moment." },
-            ]);
-          } finally {
-            setIsWaiting(false);
-            inputRef.current?.focus();
-          }
-        })();
-        return updated;
-      });
-    },
-    [hotelData, hasData]
-  );
-
-  // ── Unified send ────────────────────────────────────────────────────────
+  // ── Send message ────────────────────────────────────────────────────────
   const sendMessage = useCallback(
-    (text: string) => {
+    async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed || isWaiting || isStreaming) return;
-      if (standaloneMode) sendStandalone(trimmed);
-      else sendSSE(trimmed);
+      if (!trimmed || isThinking) return;
+
+      setInput("");
+      const userMsg: LocalMessage = { id: Date.now(), role: "user", content: trimmed };
+      setMessages((prev) => [...prev, userMsg]);
+      setIsThinking(true);
+
+      // Generate response locally — simulate a brief "thinking" delay
+      // so the UI feels responsive rather than instant.
+      const response = generateHotelResponse(trimmed, hasData ? hotelData : undefined);
+      const delay = Math.min(400 + Math.floor(response.length / 8), 1400);
+
+      await new Promise<void>((resolve) => setTimeout(resolve, delay));
+
+      const aiMsg: LocalMessage = {
+        id: Date.now() + 1,
+        role: "assistant",
+        content: response,
+      };
+
+      setMessages((prev) => [...prev, aiMsg]);
+      setIsThinking(false);
+      setTimeout(() => inputRef.current?.focus(), 50);
     },
-    [standaloneMode, isWaiting, isStreaming, sendStandalone, sendSSE]
+    [isThinking, hotelData, hasData]
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -299,22 +183,13 @@ export default function Chat() {
   };
 
   const handleNewConversation = () => {
-    if (standaloneMode) {
-      setMessages([]);
-      return;
-    }
-    createConversation.mutate(
-      { data: { title: "New Analysis" } },
-      { onSuccess: (d) => { setActiveConversationId(d.id); setMessages([]); } }
-    );
+    resetConversation();
+    setMessages([]);
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    setTimeout(() => inputRef.current?.focus(), 50);
   };
 
-  // ── Input ready when: standalone mode resolved OR conversation ID loaded ─
-  const isReady = standaloneMode === true || (standaloneMode === false && !!activeConversationId);
-  const isConnecting = standaloneMode === null;
-  const isBusy = isWaiting || isStreaming;
-
-  const isEmpty = messages.length === 0 && !isBusy;
+  const isEmpty = messages.length === 0 && !isThinking;
 
   return (
     <div className="flex flex-col h-full bg-background overflow-hidden">
@@ -328,13 +203,13 @@ export default function Chat() {
             <h2 className="text-sm font-semibold leading-tight truncate">Zythera AI</h2>
             <p className="text-xs text-muted-foreground leading-tight">Hotel Financial Consultant</p>
           </div>
-          {standaloneMode && (
-            <div className="flex items-center gap-1 text-[10px] font-medium text-amber-600 bg-amber-50 border border-amber-200 px-2 py-1 rounded-full shrink-0">
-              <WifiOff className="w-3 h-3" />
-              Offline mode
-            </div>
-          )}
+          {/* Instant response badge */}
+          <div className="hidden sm:flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shrink-0">
+            <Zap className="w-2.5 h-2.5" />
+            Instant
+          </div>
         </div>
+
         <div className="flex items-center gap-2 shrink-0">
           {hasData ? (
             <button
@@ -377,19 +252,21 @@ export default function Chat() {
               <Bot className="w-8 h-8 text-primary" />
             </div>
             <h3 className="text-base font-semibold mb-1.5">
-              {hasData ? "Your personalized AI consultant is ready" : "How can I help your hotel?"}
+              {hasData
+                ? "Your personalized hotel consultant is ready"
+                : "How can I help your hotel?"}
             </h3>
             <p className="text-muted-foreground text-sm max-w-xs mb-7 leading-relaxed">
               {hasData
-                ? "I have your hotel data loaded. Ask me anything about revenue, pricing, or costs."
-                : "Add your hotel data above for personalized advice, or ask me a general question."}
+                ? "I have your hotel data loaded. Ask me anything about revenue, pricing, occupancy, or costs."
+                : "Add your hotel data above for personalized advice, or ask me anything about hotel management."}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-lg">
               {SUGGESTED_PROMPTS.map((prompt, i) => (
                 <button
                   key={i}
                   onClick={() => sendMessage(prompt)}
-                  disabled={!isReady}
+                  disabled={isThinking}
                   className="text-left text-sm px-4 py-3 rounded-xl border border-border bg-white hover:border-primary/40 hover:bg-primary/5 transition-all text-muted-foreground hover:text-foreground leading-snug disabled:opacity-40 disabled:cursor-not-allowed min-h-[56px]"
                   data-testid={`suggested-prompt-${i}`}
                 >
@@ -404,21 +281,13 @@ export default function Chat() {
           <MessageBubble key={msg.id} msg={msg} />
         ))}
 
-        {/* Streaming / waiting indicator */}
-        {(isWaiting || isStreaming) && (
+        {isThinking && (
           <div className="flex items-end gap-2.5">
             <div className="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 mb-1">
               <Bot className="w-3.5 h-3.5 text-primary" />
             </div>
-            <div className="max-w-[78%] bg-white border border-border rounded-2xl rounded-bl-sm px-4 py-3.5 shadow-sm">
-              {isWaiting ? (
-                <TypingDots />
-              ) : (
-                <div className="text-sm leading-relaxed whitespace-pre-wrap">
-                  {streamingText}
-                  <span className="inline-block w-0.5 h-4 bg-primary ml-0.5 animate-pulse align-middle" />
-                </div>
-              )}
+            <div className="bg-white border border-border rounded-2xl rounded-bl-sm px-4 py-3.5 shadow-sm">
+              <TypingDots />
             </div>
           </div>
         )}
@@ -426,27 +295,28 @@ export default function Chat() {
 
       {/* Input bar */}
       <div className="shrink-0 px-4 md:px-6 py-3.5 bg-white/90 backdrop-blur-sm border-t border-border">
-        <form onSubmit={handleSubmit} className="flex items-center gap-2.5 max-w-3xl mx-auto">
+        <form
+          onSubmit={handleSubmit}
+          className="flex items-center gap-2.5 max-w-3xl mx-auto"
+        >
           <input
             ref={inputRef}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={
-              isConnecting
-                ? "Connecting…"
-                : hasData
+              hasData
                 ? "Ask about your hotel's revenue, pricing, costs…"
-                : "Ask about revenue, pricing, costs…"
+                : "Ask about revenue, occupancy, pricing, costs…"
             }
             className="flex-1 bg-background border border-input rounded-2xl px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all placeholder:text-muted-foreground/70 shadow-sm disabled:opacity-50 min-h-[48px]"
-            disabled={isBusy || isConnecting}
+            disabled={isThinking}
             autoComplete="off"
             data-testid="input-chat-message"
           />
           <button
             type="submit"
-            disabled={!input.trim() || isBusy || isConnecting}
+            disabled={!input.trim() || isThinking}
             className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 hover:bg-primary/90 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
             data-testid="button-send-message"
           >
